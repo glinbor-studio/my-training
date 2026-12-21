@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de la app: mancuerna en el color semilla del tema (0xFF4FC3F7,
+     issue #5) sobre fondo oscuro. Vectorial para no depender de los PNG que
+     genera `flutter create` (la carpeta android/ se versiona sin binarios:
+     gradle-wrapper.jar, gradlew y GeneratedPluginRegistrant.java los
+     regenera la herramienta de Flutter). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0D1B24"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M34,50h40v8h-40z" />
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M26,38h8v32h-8z" />
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M74,38h8v32h-8z" />
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M18,44h6v20h-6z" />
+    <path
+        android:fillColor="#4FC3F7"
+        android:pathData="M84,44h6v20h-6z" />
+</vector>
