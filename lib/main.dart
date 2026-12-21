@@ -9,7 +9,11 @@ import 'routine.dart';
 void main() => runApp(const MyTrainingApp());
 
 class MyTrainingApp extends StatelessWidget {
-  const MyTrainingApp({super.key});
+  const MyTrainingApp({super.key, this.home});
+
+  /// Pantalla inicial alternativa; solo para las capturas de
+  /// `test/screenshots/`, que necesitan una fecha fija.
+  final Widget? home;
   @override
   Widget build(BuildContext context) => MaterialApp(
         title: 'My Training',
@@ -18,7 +22,7 @@ class MyTrainingApp extends StatelessWidget {
           colorScheme: ColorScheme.fromSeed(
               seedColor: const Color(0xFF4FC3F7), brightness: Brightness.dark),
         ),
-        home: const HomeScreen(),
+        home: home ?? const HomeScreen(),
       );
 }
 
@@ -54,13 +58,17 @@ String dateKey(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.initialDate});
+
+  /// Día con el que abrir en vez de hoy; solo para las capturas de
+  /// `test/screenshots/` (antes/después determinista).
+  final DateTime? initialDate;
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  DateTime _date = DateTime.now();
+  late DateTime _date = widget.initialDate ?? DateTime.now();
   Store? _store;
 
   @override
