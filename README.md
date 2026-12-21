@@ -9,6 +9,10 @@ descanso viernes y sábado), pensada para recomposición corporal.
 - Cada ejercicio va dividido por series: apuntas peso y repeticiones en
   la serie 1, la 2, la 3… y marcas cada serie como hecha.
 - Al marcar una serie arranca el temporizador de descanso de ese ejercicio.
+- Al terminar el descanso avisa con una notificación con sonido y vibración,
+  aunque el móvil esté bloqueado o en otra app (la primera vez pide el
+  permiso de notificaciones). Si cierras el temporizador antes de tiempo,
+  el aviso se cancela.
 - Historial por ejercicio con los pesos y repeticiones de sesiones anteriores.
 - Los datos se guardan en el móvil (shared_preferences), sin cuentas ni servidor.
 
@@ -31,5 +35,8 @@ flutter run
 flutter build apk --release
 ```
 
-La carpeta `android/` se genera con `flutter create --platforms=android .`
-si falta; el workflow de CI lo hace automáticamente antes de compilar.
+La carpeta `android/` está versionada (sin binarios: `gradlew`,
+`gradle-wrapper.jar` y `GeneratedPluginRegistrant.java` los regenera la
+herramienta de Flutter) porque el aviso de fin de descanso necesita permisos
+y receivers en el `AndroidManifest.xml` y desugaring en Gradle. El workflow
+de CI solo genera `android/` si falta, así que compila tal cual lo versionado.

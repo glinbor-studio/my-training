@@ -1,9 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 
+// material.dart está deprecado en Flutter 3.50 a favor de material_ui;
+// la migración queda fuera de esta PR, pero sin este ignore
+// `flutter analyze` (CI) falla.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'rest_notifications.dart';
+import 'rest_timer.dart';
 import 'routine.dart';
 
 void main() => runApp(const MyTrainingApp());
@@ -186,7 +192,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
               IconButton(
                 icon: const Icon(Icons.timer_outlined),
                 tooltip: 'Descanso ${ex.restSeconds}s',
-                onPressed: () => showRestTimer(context, ex.restSeconds),
+                onPressed: () => showRestTimer(context, ex.restSeconds,
+                    exerciseName: ex.name),
               ),
           ]),
           for (var s = 1; s <= ex.sets; s++) _setRow(s),
@@ -216,7 +223,8 @@ class _ExerciseCardState extends State<ExerciseCard> {
           _save(set, 'done', v ?? false);
           setState(() {});
           if (v == true && widget.exercise.restSeconds > 0) {
-            showRestTimer(context, widget.exercise.restSeconds);
+            showRestTimer(context, widget.exercise.restSeconds,
+                exerciseName: widget.exercise.name);
           }
         },
       ),
@@ -272,52 +280,83 @@ class _Field extends StatelessWidget {
       );
 }
 
-void showRestTimer(BuildContext context, int seconds) {
+void showRestTimer(BuildContext context, int seconds,
+    {String? exerciseName}) {
   showModalBottomSheet<void>(
     context: context,
     isDismissible: true,
-    builder: (_) => _RestTimer(seconds: seconds),
+    builder: (_) => _RestTimer(seconds: seconds, exerciseName: exerciseName),
   );
 }
 
 class _RestTimer extends StatefulWidget {
-  const _RestTimer({required this.seconds});
+  const _RestTimer({required this.seconds, this.exerciseName});
   final int seconds;
+  final String? exerciseName;
   @override
   State<_RestTimer> createState() => _RestTimerState();
 }
 
 class _RestTimerState extends State<_RestTimer> {
-  late int _left = widget.seconds;
+  late final RestCountdown _countdown = RestCountdown.starting(
+      Duration(seconds: widget.seconds), DateTime.now());
   Timer? _timer;
+  bool _notificationsDenied = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+    _scheduleNotification();
+    // El restante se recalcula desde la hora de fin en cada tick, así que
+    // sigue siendo correcto aunque la app haya estado en segundo plano.
+    _timer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (!mounted) return;
-      setState(() => _left--);
-      if (_left <= 0) _timer?.cancel();
+      setState(() {});
+      if (_countdown.isFinishedAt(DateTime.now())) _timer?.cancel();
     });
+  }
+
+  /// Programa el aviso de fin de descanso para que suene aunque el móvil
+  /// esté bloqueado o en otra app. Pedir el permiso aquí, al empezar el
+  /// descanso, es el momento en el que el aviso tiene sentido.
+  Future<void> _scheduleNotification() async {
+    final granted = await RestNotifications.instance.requestPermission();
+    if (mounted && !granted) setState(() => _notificationsDenied = true);
+    await RestNotifications.instance
+        .scheduleRestEnd(_countdown.endsAt, exerciseName: widget.exerciseName);
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    // Cerrar el temporizador antes de tiempo anula el aviso; si ya terminó,
+    // también retira la notificación mostrada.
+    unawaited(RestNotifications.instance.cancelRestEnd());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final m = _left ~/ 60, s = (_left % 60).toString().padLeft(2, '0');
+    final now = DateTime.now();
+    final left = _countdown.secondsLeftAt(now);
+    final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text(_left > 0 ? 'Descanso' : '¡A por la siguiente serie!',
-            style: Theme.of(context).textTheme.titleLarge),
-        Text('$m:$s', style: Theme.of(context).textTheme.displayLarge),
-        LinearProgressIndicator(
-            value: widget.seconds == 0 ? 1 : 1 - _left / widget.seconds),
+        Text(left > 0 ? 'Descanso' : '¡A por la siguiente serie!',
+            style: theme.textTheme.titleLarge),
+        Text(formatRestTime(left), style: theme.textTheme.displayLarge),
+        LinearProgressIndicator(value: _countdown.progressAt(now)),
+        if (_notificationsDenied) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Sin permiso de notificaciones no podré avisarte si bloqueas '
+            'el móvil o cambias de app.',
+            style: theme.textTheme.bodySmall
+                ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
+        ],
         const SizedBox(height: 12),
         FilledButton(
             onPressed: () => Navigator.pop(context),
