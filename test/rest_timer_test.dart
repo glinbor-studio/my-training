@@ -1,8 +1,4 @@
-// material.dart está deprecado en Flutter 3.50 a favor de material_ui;
-// la migración queda fuera de esta PR, pero sin este ignore
-// `flutter analyze` (CI) falla.
-// ignore: deprecated_member_use
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:my_training/main.dart';
 import 'package:my_training/rest_timer.dart';
