@@ -4,12 +4,13 @@ publish_to: 'none'
 version: 0.1.0+1
 
 environment:
-  sdk: ^3.5.0
+  sdk: ^3.10.0
 
 dependencies:
   flutter:
     sdk: flutter
   flutter_local_notifications: ^23.2.0
+  material_ui: ^1.14.0
   shared_preferences: ^2.3.2
   timezone: ^0.11.2
 
